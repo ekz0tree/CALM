@@ -1,8 +1,13 @@
 # What it does
-This script restores original case-sensitive password for cracked uppercase password from hashcat. More info: https://t.me/DefenseEvasion/46
+Script restores original case for letters in cracked LM hashes which are always represented in uppercase. More info: https://t.me/DefenseEvasion/46
 
 # Demo
 <img width="856" height="360" alt="Cover" src="https://github.com/user-attachments/assets/b0950f32-4a55-4f70-b70e-65bfb5fcbff0" />
+
+# Features
+- Script accepts uppercase passwords in string format (`!QAZXSW2`), $HEX[...] format (`$HEX[c388545245414e]$HEX[c38741495332]`) and any combination of the two (`$HEX[45545245414e80]AIS2`, `EANCA1S$HEX[e65452]`).
+- Hex parts are decoded using a set of encodings, all possible mutations for letters are computed (`!qAZXSW2`, `!QaZXSW2`, `!QâZXSW2`, ...) and if NT hash for candidate matches original NT hash, the password is restored.
+- Mutation map was created empirically based on most popular encodings in Windows.
 
 # Usage
 ```
@@ -29,7 +34,7 @@ python3 calm.py input.txt
 ```
 
 # Why should I use it?
-LM hash encoding process depends on OEM code page. Lower to upper case transition for ascii symbols is the same across regions, but different encodings support different chars which cause, for example, \x93 in China being interpreted as × and in Germany as ß. Moreover, symbols may be transformed to different chars.
+LM hash encoding process depends on OEM code page. Lower to upper case transition for ascii symbols is the same across regions, but different encodings support different chars which may cause, for example, \x93 in China being interpreted as `×` and in Germany as `ß`. Moreover, symbols may be transformed to different chars.
 Get more info: https://t.me/DefenseEvasion/46
 
 # Restore original password from LM hash
@@ -38,7 +43,7 @@ Get more info: https://t.me/DefenseEvasion/46
 ```
 hashcat -m 3000 -a 3 lm.hashes -1 ?u?d?s ?1?1?1?1?1?1?1 -i
 ```
-⚠️ If hashcat Exhausted it means password contains non-ascii characters and we should try DES_full.hcchr or even ?b?b?b?b?b?b?b mask. It's recommended to save results to file as bytes to prevent terminal from decoding each byte to ascii
+⚠️ If hashcat Exhausted it means password contains non-ascii characters and we should try `DES_full.hcchr` or even `?b?b?b?b?b?b?b` mask. It's recommended to save results to file as bytes to prevent terminal from decoding each byte to ascii
 ```
 hashcat -m 3000 -a 3 lm.hashes ?b?b?b?b?b?b -i --outfile-format 1,3 -o out.txt
 ```
@@ -55,5 +60,5 @@ python3 calm.py input.txt
 ```
 
 # Limitations
-- Lower to uppercase transition only checked for cp437, cp850, cp852, cp866, cp1250, cp1251, cp1252 and partially for cp950, cp932, cp936, cp949. I believe most of characters in other encodings will be transformed the same and only some specific duplicates will cause script to fail.
+- Character transformations are only checked for cp437, cp850, cp852, cp866, cp1250, cp1251, cp1252 and partially for cp950, cp932, cp936, cp949. I believe most of characters in other encodings will be transformed the same and only some specific duplicates will cause script to fail.
 - Hashcat cannot restore some characters for cp932 even with byte mask (probably, a bug). It's not related to this tool, but it's important to know!
